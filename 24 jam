@@ -1,0 +1,41 @@
+// FILE: server.js (Copy ini ke GitHub Anda)
+const express = require('express');
+const bodyParser = require('body-parser');
+const axios = require('axios');
+const { GoogleGenAI } = require("@google/genai");
+
+const app = express();
+app.use(bodyParser.json());
+
+const BOT_TOKEN = "GANTI_DENGAN_TOKEN_ANDA";
+const API_KEY = "PAKE_API_KEY_GEMINI_ANDA";
+const ai = new GoogleGenAI({ apiKey: API_KEY });
+
+app.post('/webhook', async (req, res) => {
+  const message = req.body.message;
+  if (!message || !message.text) return res.sendStatus(200);
+
+  const chatId = message.chat.id;
+  const userText = message.text;
+
+  try {
+    // 1. Panggil AI Gemini
+    const result = await ai.models.generateContent({
+      model: "gemini-3-flash-preview",
+      contents: "Jawab pesan singkat bahasa Indonesia: " + userText
+    });
+    const aiText = result.text;
+
+    // 2. Kirim ke Telegram
+    await axios.post(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+      chat_id: chatId,
+      text: aiText
+    });
+  } catch (err) {
+    console.error(err);
+  }
+  res.sendStatus(200);
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log('Server Jalan di Port ' + PORT));
